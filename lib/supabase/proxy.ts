@@ -36,6 +36,16 @@ export async function updateSession(request: NextRequest) {
   const isAuthenticated = Boolean(data?.claims?.sub);
   const pathname = request.nextUrl.pathname;
 
+  if (!isAuthenticated && pathname.startsWith("/api/")) {
+    return copySession(
+      supabaseResponse,
+      NextResponse.json(
+        { error: "You must be signed in to access this resource." },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      ),
+    );
+  }
+
   if (!isAuthenticated && pathname !== "/login") {
     return redirectWithSession(request, supabaseResponse, "/login");
   }
@@ -52,20 +62,23 @@ function redirectWithSession(
   response: NextResponse,
   pathname: string,
 ) {
-  const redirectResponse = NextResponse.redirect(
-    new URL(pathname, request.url),
+  return copySession(
+    response,
+    NextResponse.redirect(new URL(pathname, request.url)),
   );
+}
 
+function copySession(response: NextResponse, destination: NextResponse) {
   response.cookies.getAll().forEach((cookie) => {
-    redirectResponse.cookies.set(cookie);
+    destination.cookies.set(cookie);
   });
 
   for (const header of ["cache-control", "expires", "pragma"]) {
     const value = response.headers.get(header);
     if (value) {
-      redirectResponse.headers.set(header, value);
+      destination.headers.set(header, value);
     }
   }
 
-  return redirectResponse;
+  return destination;
 }

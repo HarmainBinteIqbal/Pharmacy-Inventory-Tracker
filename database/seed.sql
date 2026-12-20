@@ -14,4 +14,4 @@ insert into batches(medicine_id, supplier_id, batch_no, expiry_date, quantity, c
  (1, 1, 'PAN-NEAR', current_date + 20,  30, 6),
  (1, 1, 'PAN-FAR',  current_date + 300, 100, 7),
  (2, 2, 'BRU-01',   current_date + 200, 25, 9),    -- below min_stock 30 => low-stock alert
- (3, 2, 'AUG-01',   current_date + 400, 80, 40);
+ (3, 2, 'AUG-01',   current_date + 400, 80, 40); 

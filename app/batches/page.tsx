@@ -172,7 +172,7 @@ export default function BatchesPage() {
     inventory.medicines.length > 0 && inventory.suppliers.length > 0;
 
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="mb-8">
         <p className="text-sm font-medium text-emerald-700">Inventory</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">
@@ -314,21 +314,19 @@ export default function BatchesPage() {
         </form>
       </section>
 
-      {errorMessage && (
-        <p
-          className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
-          role="alert"
-        >
-          {errorMessage}
-        </p>
-      )}
-      {successMessage && (
-        <p
-          className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-          role="status"
-        >
-          {successMessage}
-        </p>
+      {(errorMessage || successMessage) && (
+        <div aria-live="polite" className="toast-stack">
+          {errorMessage && (
+            <p className="toast-message toast-error" role="alert">
+              {errorMessage}
+            </p>
+          )}
+          {successMessage && (
+            <p className="toast-message toast-success" role="status">
+              {successMessage}
+            </p>
+          )}
+        </div>
       )}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -336,16 +334,19 @@ export default function BatchesPage() {
           <h2 className="font-semibold text-slate-900">Batch list</h2>
         </div>
         {isLoading ? (
-          <p className="px-6 py-8 text-sm text-slate-600" role="status">
-            Loading batches…
-          </p>
+          <div className="space-y-4 px-6 py-6" role="status">
+            <span className="sr-only">Loading batches…</span>
+            <div className="loading-skeleton h-4 w-1/4" />
+            <div className="loading-skeleton h-4 w-3/4" />
+            <div className="loading-skeleton h-4 w-1/2" />
+          </div>
         ) : inventory.batches.length === 0 ? (
-          <p className="px-6 py-8 text-sm text-slate-600">
+          <p className="empty-state text-sm">
             No batches have been added yet.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+          <div className="table-scroll">
+            <table className="min-w-[820px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-6 py-3 font-semibold">Medicine</th>
@@ -355,22 +356,36 @@ export default function BatchesPage() {
                     Quantity
                   </th>
                   <th className="px-6 py-3 font-semibold">Expiry date</th>
+                  <th className="px-6 py-3 font-semibold">Expiry status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {inventory.batches.map((batch) => (
-                  <tr className="text-slate-700" key={batch.batch_id}>
-                    <td className="px-6 py-4 font-medium text-slate-900">
-                      {batch.medicine?.name || "—"}
-                    </td>
-                    <td className="px-6 py-4">
-                      {batch.supplier?.name || "—"}
-                    </td>
-                    <td className="px-6 py-4">{batch.batch_no}</td>
-                    <td className="px-6 py-4 text-right">{batch.quantity}</td>
-                    <td className="px-6 py-4">{batch.expiry_date}</td>
-                  </tr>
-                ))}
+                {inventory.batches.map((batch) => {
+                  const expiryStatus = getExpiryStatus(batch.expiry_date);
+
+                  return (
+                    <tr className="text-slate-700" key={batch.batch_id}>
+                      <td className="px-6 py-4 font-medium text-slate-900">
+                        {batch.medicine?.name || "—"}
+                      </td>
+                      <td className="px-6 py-4">
+                        {batch.supplier?.name || "—"}
+                      </td>
+                      <td className="px-6 py-4">{batch.batch_no}</td>
+                      <td className="px-6 py-4 text-right">
+                        {batch.quantity}
+                      </td>
+                      <td className="px-6 py-4">{batch.expiry_date}</td>
+                      <td className="px-6 py-4">
+                        <span
+                          className={`status-badge ${expiryStatus.className}`}
+                        >
+                          {expiryStatus.label}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -391,4 +406,28 @@ function isBatchData(value: unknown): value is BatchData {
     Array.isArray(value.medicines) &&
     Array.isArray(value.suppliers)
   );
+}
+
+function getExpiryStatus(expiryDate: string) {
+  const [year, month, day] = expiryDate.split("-").map(Number);
+  const expiryDay = Date.UTC(year, month - 1, day);
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysUntilExpiry = Math.floor(
+    (expiryDay - today) / (24 * 60 * 60 * 1000),
+  );
+
+  if (daysUntilExpiry < 0) {
+    return { label: "Expired", className: "status-danger" };
+  }
+  if (daysUntilExpiry <= 30) {
+    return {
+      label:
+        daysUntilExpiry === 0
+          ? "Expires today"
+          : `Expires in ${daysUntilExpiry} days`,
+      className: "status-warning",
+    };
+  }
+  return { label: "OK", className: "status-ok" };
 }

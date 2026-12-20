@@ -43,9 +43,39 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-slate-50 px-4 py-12">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
+    <main className="login-shell flex flex-1 items-center justify-center px-4 py-12">
+      {(errorMessage || successMessage) && (
+        <div aria-live="polite" className="toast-stack">
+          {errorMessage && (
+            <p className="toast-message toast-error" role="alert">
+              {errorMessage}
+            </p>
+          )}
+          {successMessage && (
+            <p className="toast-message toast-success" role="status">
+              {successMessage}
+            </p>
+          )}
+        </div>
+      )}
+      <section className="w-full max-w-md rounded-2xl border border-white/80 bg-white p-8 shadow-xl shadow-slate-900/5 sm:p-10">
         <div className="mb-8">
+          <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-700 text-white shadow-sm">
+            <svg
+              aria-hidden="true"
+              className="h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M12 5v14M5 12h14"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2.4"
+              />
+            </svg>
+          </span>
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-700">
             Pharmacy Inventory
           </p>
@@ -96,23 +126,6 @@ export default function LoginPage() {
               value={password}
             />
           </div>
-
-          {errorMessage && (
-            <p
-              className="rounded-lg bg-red-50 px-3.5 py-3 text-sm text-red-700"
-              role="alert"
-            >
-              {errorMessage}
-            </p>
-          )}
-          {successMessage && (
-            <p
-              className="rounded-lg bg-emerald-50 px-3.5 py-3 text-sm text-emerald-800"
-              role="status"
-            >
-              {successMessage}
-            </p>
-          )}
 
           <button
             className="flex w-full items-center justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-700/20 disabled:cursor-not-allowed disabled:opacity-60"

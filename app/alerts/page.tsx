@@ -148,7 +148,7 @@ export default function AlertsPage() {
   const isMutating = isChecking || resolvingAlertId !== null;
 
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-emerald-700">Monitoring</p>
@@ -166,21 +166,19 @@ export default function AlertsPage() {
         </button>
       </div>
 
-      {errorMessage && (
-        <p
-          className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
-          role="alert"
-        >
-          {errorMessage}
-        </p>
-      )}
-      {successMessage && (
-        <p
-          className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-          role="status"
-        >
-          {successMessage}
-        </p>
+      {(errorMessage || successMessage) && (
+        <div aria-live="polite" className="toast-stack">
+          {errorMessage && (
+            <p className="toast-message toast-error" role="alert">
+              {errorMessage}
+            </p>
+          )}
+          {successMessage && (
+            <p className="toast-message toast-success" role="status">
+              {successMessage}
+            </p>
+          )}
+        </div>
       )}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -188,15 +186,18 @@ export default function AlertsPage() {
           <h2 className="font-semibold text-slate-900">Alert list</h2>
         </div>
         {isLoading ? (
-          <p className="px-6 py-8 text-sm text-slate-600" role="status">
-            Loading alerts…
-          </p>
+          <div className="space-y-4 px-6 py-6" role="status">
+            <span className="sr-only">Loading alerts…</span>
+            <div className="loading-skeleton h-4 w-1/4" />
+            <div className="loading-skeleton h-4 w-3/4" />
+            <div className="loading-skeleton h-4 w-1/2" />
+          </div>
         ) : alerts.length === 0 ? (
-          <p className="px-6 py-8 text-sm text-slate-600">
+          <p className="empty-state text-sm">
             No alerts have been recorded.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full min-w-[840px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -229,10 +230,12 @@ export default function AlertsPage() {
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                        className={`status-badge ${
                           alert.is_resolved
-                            ? "bg-slate-100 text-slate-600"
-                            : "bg-amber-50 text-amber-800"
+                            ? "status-resolved"
+                            : alert.alert_type === "low_stock"
+                              ? "status-danger"
+                              : "status-warning"
                         }`}
                       >
                         {alert.is_resolved ? "Resolved" : "Unresolved"}
@@ -243,7 +246,7 @@ export default function AlertsPage() {
                         <span className="text-slate-400">—</span>
                       ) : (
                         <button
-                          className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="button-secondary px-3 py-1.5 text-xs"
                           disabled={isLoading || isMutating}
                           onClick={() => handleResolve(alert.alert_id)}
                           type="button"
